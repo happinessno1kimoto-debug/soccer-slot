@@ -942,7 +942,7 @@ function proCareer(end){
   let jt=S.jStart?S.jStart.t:1;
   const jtFor=P=>{const d=P-LV[lv].req;return d>=6?2:d>=1?1:0};
   const wcOff=Math.floor(rnd()*4);
-  const seasons=[];let caps=0,debut=false,low=0,tot={apps:0,g:0,a:0,cs:0},titles=[];
+  const seasons=[];let loan=null,retireWhy='';let caps=0,debut=false,low=0,tot={apps:0,g:0,a:0,cs:0},titles=[];
   const clubName=()=>{const L=LV[lv];if(lv===0)return 'JFLクラブ';if(!L.ov)return `${L.n}の${JT(lv)[jt]}クラブ`;return `${country}${L.n}クラブ`};
   for(let n=0;n<24;n++){
     const curve=age<peak?-(peak-age)*1.6:age<=peak+3?0:-(age-peak-3)*(S.pos==='GK'?1.2:2);
@@ -960,18 +960,31 @@ function proCareer(end){
     if(role==='レギュラー'&&d>=6&&rnd()<.5){notes.push(`${lname}ベストイレブン`);titles.push(`${lname}ベストイレブン`)}
     if(role==='レギュラー'&&d>=10&&lv===3&&rnd()<.3){notes.push('J1年間MVP');titles.push('J1年間MVP')}
     let promoted=false;
-    if(apps>=10&&rnd()<(L.ov?([6,8].includes(lv)?.3:.08):[.02,.08,lv===3?.3:.25][jt])){if(!L.ov&&lv>0&&lv<3){notes.push(`${lname}優勝（${LV[lv+1].n}昇格）`);promoted=true}else notes.push(`${lname}優勝`);titles.push(`${lname}優勝`)}
+    if(apps>=10&&rnd()<(L.ov?([6,8].includes(lv)?.3:.08):[.02,.08,lv===3?.22:.25][jt])){if(!L.ov&&lv>0&&lv<3){notes.push(`${lname}優勝（${LV[lv+1].n}昇格）`);promoted=true}else notes.push(`${lname}優勝`);titles.push(`${lname}優勝`)}
     if(lv>=3&&P>=90){const c=pois(3+(P-90)*.8);if(c){caps+=c;if(!debut){debut=true;notes.push('日本代表デビュー')}else notes.push(`日本代表 ${c}試合`)}}
     if(debut&&(n+wcOff)%4===0&&P>=92&&lv>=3){const r=pick(['グループリーグ敗退','ベスト16','ベスト16','ベスト8']);notes.push(`ワールドカップ出場（${r}）`);titles.push('ワールドカップ出場')}
     seasons.push({age,club:clubName(),role,apps,g,a,cs,notes});
     tot.apps+=apps;tot.g+=g;tot.a+=a;tot.cs+=cs;
     // retire?
-    if(rnd()<.01){seasons[seasons.length-1].notes.push('大ケガ');age++;break}
-    let pr=age>=33?.15+.1*(age-33)-(S.pos==='GK'?.07:0):0;if(role==='ほぼ出場なし'&&age>=29)pr+=.3;if(lv===0&&age>=30)pr+=.4;
-    if(age>=41||rnd()<pr){age++;break}
-    // transfer
-    if(promoted){lv++;jt=0;seasons[seasons.length-1].notes.push(`→ チームごと${LV[lv].n}へ`)}
-    else if(d>=5&&lv<8&&rnd()<.5){
+    const last=seasons[seasons.length-1];let why='';
+    if(rnd()<.01){const part=pick(['膝の前十字靭帯','アキレス腱','腰']);last.notes.push(`大ケガ（${part}）`);why=`${part}の大ケガ`}
+    else if(age>=41)why='41歳まで現役をやり切って';
+    else{
+      let pr=0;const gk=S.pos==='GK'?.05:0;
+      if(role==='レギュラー'){if(age>=35)pr=.08+.06*(age-35)-gk}
+      else if(role==='準レギュラー'){if(age>=33)pr=.15+.1*(age-33)-gk}
+      else if(age>=30)pr=.3+.1*(age-30)-gk;
+      if(lv===0&&age>=30)pr+=.3;
+      if(rnd()<pr)why=role==='レギュラー'?'トップレベルのまま、惜しまれつつ':role==='準レギュラー'?'体力の衰えを感じて':lv===0?'JFLで現役に区切りをつけて':'出場機会が減り、スパイクを脱ぐ決断をして';
+    }
+    if(why){last.notes.push('現役引退');age++;retireWhy=why;break}
+    if(promoted){lv++;jt=0;loan=null;last.notes.push(`→ チームごと${LV[lv].n}へ`);low=0;age++;continue}
+    // loan return
+    if(loan&&P-LV[loan.lv].req>=-2){lv=loan.lv;country=loan.country;jt=loan.jt;loan=null;last.notes.push(`→ ${clubName()}に復帰`);low=0;age++;continue}
+    // transfer up
+    const star=role==='レギュラー'&&(last.notes.some(x=>/ベストイレブン|得点王|MVP/.test(x))||g>=12);
+    if(lv<8&&((d>=5&&rnd()<.5)||(star&&d>=2&&rnd()<.55))){
+      loan=null;
       if(lv>=1&&lv<=3&&jt<2){jt++}
       else if(lv===1||lv===2){lv++;jt=jtFor(P)}
       else if(lv===0){lv=1;jt=1}
@@ -979,19 +992,23 @@ function proCareer(end){
       else if(lv===4){lv=5;country=pick(MIDL)}
       else if(lv===5){lv=6}
       else if(lv===6){lv=7;country=pick(BIG5)}
-      else if(lv===7){lv=8}
-      else lv++;
-      seasons[seasons.length-1].notes.push(`→ ${clubName()}へ移籍`);
-    }else if(d<=-6){low++;if(low>=2&&lv>0){
+      else if(lv===7){lv=8;if(rnd()<.5)country=pick(BIG5)}
+      last.notes.push(`→ ${clubName()}へ移籍`);low=0;
+    }
+    // veteran return to Japan
+    else if(L.ov&&age>=31&&role!=='レギュラー'&&rnd()<.5){lv=3;jt=2;country='';last.notes.push(`→ ${clubName()}へ移籍（Jリーグ復帰）`);low=0}
+    else if(d<=-6){low++;if(low>=2&&lv>0){
+      const young=age<23;if(young&&!loan)loan={lv,country,jt};
       if(lv>=4){if(lv>=5&&lv!==7){lv=lv===8?7:lv===6?5:3}else lv=3;if(lv===3)jt=jtFor(P)}else if(lv>=1&&jt>0)jt--;else{lv--;jt=2}
-      low=0;seasons[seasons.length-1].notes.push(`→ ${clubName()}へ${age<23?'期限付き移籍':'移籍'}`)}}
+      low=0;last.notes.push(`→ ${clubName()}へ${young?'期限付き移籍':'移籍'}`)}}
     else low=0;
     age++;
   }
   const retireAge=age;
   const fame=caps*1.5+titles.length*4+tot.g*.2+(seasons.some(s=>/名門/.test(s.club))?15:0);
   const after=fame>=60?'サッカー解説者として活躍':fame>=30?'指導者の道へ（監督を目指す）':retireAge>=33?'古巣のクラブでコーチに':pick(['クラブスタッフとして第二の人生','地元でサッカースクールを開く','一般企業に就職し、社会人チームで楽しむ']);
-  return {seasons,tot,caps,titles,retireAge,after,years:seasons.length};
+  if(!retireWhy)retireWhy='体力の限界を感じて';
+  return {seasons,tot,caps,titles,retireAge,after,years:seasons.length,why:retireWhy};
 }
 
 /* national teams */
@@ -1255,7 +1272,7 @@ function finish(univDone,end,tier){
   if(!PR){$('rPro').innerHTML='';$('rProSum').innerHTML='';$('rProAfter').innerHTML=''}
   if(PR){
     const t=PR.tot;
-    $('rProSum').innerHTML=`<b>プロ${PR.years}年・${PR.retireAge}歳で引退</b><br>通算${t.apps}試合 ${S.pos==='GK'?`無失点${t.cs}試合`:`${t.g}得点 ${t.a}アシスト`}${PR.caps?`／日本代表${PR.caps}試合`:''}`;
+    $('rProSum').innerHTML=`<b>プロ${PR.years}年・${PR.retireAge}歳で引退</b><br>引退の理由：${PR.why}<br>通算${t.apps}試合 ${S.pos==='GK'?`無失点${t.cs}試合`:`${t.g}得点 ${t.a}アシスト`}${PR.caps?`／日本代表${PR.caps}試合`:''}`;
     $('rPro').innerHTML=PR.seasons.map(x=>`<li><div><b>${x.age}歳</b><span>${x.club}</span></div><small>${x.role}・${x.apps}試合${S.pos==='GK'?`・無失点${x.cs}`:`・${x.g}得点${x.a}アシスト`}</small>${x.notes.length?`<div class="aws">${x.notes.map(n=>`<span class="${n.startsWith('→')?'mv':''}">${n}</span>`).join('')}</div>`:''}</li>`).join('');
     $('rProAfter').innerHTML=`引退後：<b>${PR.after}</b>`;
   }
@@ -1277,7 +1294,7 @@ function finish(univDone,end,tier){
   const b2=store.get('ss_best',{F:Math.round(F),end});
   $('best').textContent=`${lives}回目の人生が終了 ／ 自己ベスト：総合${b2.F}（${b2.end}）`;
   zkRecord(end,title,tier);
-  S.share=`⚽サッカー人生スロット\n${title} ${S.name}（${P.name}・${POSS[S.pos]}）\n${end}${S.pro?`\nプロ${S.pro.years}年・通算${S.pro.tot.apps}試合${S.pos==='GK'?'':S.pro.tot.g+'得点'}${S.pro.caps?`・代表${S.pro.caps}試合`:''}・${S.pro.retireAge}歳で引退`:''}\n総合${Math.round(F)}・${rlab} 県内${fmt(S.hsRank.r)}位\n${[...S.tours,...S.ntours].map(t=>t?`${t.title}：${t.res}${t.me.aw.length?`（${t.me.aw.join('・')}）`:''}`:'').filter(Boolean).join('\n')}\n${[S.mid,S.high,S.univ].filter(Boolean).join('→')}・素質 設定${S.set}・${S.type}`;
+  S.share=`⚽サッカー人生スロット\n${title} ${S.name}（${P.name}・${POSS[S.pos]}）\n${end}${S.pro?`\nプロ${S.pro.years}年・通算${S.pro.tot.apps}試合${S.pos==='GK'?'':S.pro.tot.g+'得点'}${S.pro.caps?`・代表${S.pro.caps}試合`:''}・${S.pro.retireAge}歳で引退（${S.pro.why}）`:''}\n総合${Math.round(F)}・${rlab} 県内${fmt(S.hsRank.r)}位\n${[...S.tours,...S.ntours].map(t=>t?`${t.title}：${t.res}${t.me.aw.length?`（${t.me.aw.join('・')}）`:''}`:'').filter(Boolean).join('\n')}\n${[S.mid,S.high,S.univ].filter(Boolean).join('→')}・素質 設定${S.set}・${S.type}`;
   if(pro)JG.pro();else JG.normal();
   document.body.classList.remove('playing');show('result');window.scrollTo({top:0,behavior:'smooth'});
   if(S.aCap)setTimeout(()=>cutin('japan','A代表','日本代表に初招集！<br>ついにフル代表へ',2600),600);
@@ -1380,18 +1397,22 @@ async function makeImage(){
     S.abn.forEach((n,i)=>{const [x,yy]=pt(i,RR+34);c.fillText(`${n} ${Math.round(S.ab[i])}`,x,yy+8)});
     y=top+430;
     // badges
-    if(R.badges.length){c.font=`900 28px ${ZK}`;const ws=R.badges.map(b=>c.measureText(b).width+44);let x=(W-(ws.reduce((a,b)=>a+b,0)+(ws.length-1)*14))/2;
-      R.badges.forEach((b,i)=>{c.fillStyle='#ff5a3c';c.beginPath();c.roundRect(x,y-36,ws[i],52,26);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(b,x+ws[i]/2,y);x+=ws[i]+14});y+=60}
+    if(R.badges.length){c.font=`900 28px ${ZK}`;const ws=R.badges.map(b=>c.measureText(b).width+44);const rows=[[]];let rw=0;
+      ws.forEach((w,i)=>{if(rw+w>IN-40&&rows.at(-1).length){rows.push([]);rw=0}rows.at(-1).push(i);rw+=w+14});
+      for(const r of rows){let x=(W-(r.reduce((a,i)=>a+ws[i],0)+(r.length-1)*14))/2;c.font=`900 28px ${ZK}`;
+        r.forEach(i=>{c.fillStyle='#ff5a3c';c.beginPath();c.roundRect(x,y-36,ws[i],52,26);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(R.badges[i],x+ws[i]/2,y);x+=ws[i]+14});y+=64}}
     // tournaments
     const head=t=>{y+=34;txt(t,`900 34px ${ZK}`,'#ffc531',P+24);y+=22;c.fillStyle='rgba(255,255,255,.15)';c.fillRect(P+24,y,IN-48,2);y+=40};
-    head('大会の実績');
     if(S.pro){const PR=S.pro;head('プロ生活');
-      txt(`プロ${PR.years}年・${PR.retireAge}歳で引退　通算${PR.tot.apps}試合 ${S.pos==='GK'?`無失点${PR.tot.cs}`:`${PR.tot.g}得点${PR.tot.a}アシスト`}${PR.caps?`・代表${PR.caps}試合`:''}`,`900 28px ${ZK}`,'#ffffff',P+24);y+=46;
+      txt(`プロ${PR.years}年・${PR.retireAge}歳で引退（${PR.why}）`,`900 26px ${ZK}`,'#ffffff',P+24);y+=40;
+      txt(`通算${PR.tot.apps}試合 ${S.pos==='GK'?`無失点${PR.tot.cs}`:`${PR.tot.g}得点${PR.tot.a}アシスト`}${PR.caps?`・代表${PR.caps}試合`:''}`,`900 28px ${ZK}`,'#ffffff',P+24);y+=46;
       for(const x of PR.seasons){txt(`${x.age}歳`,`900 26px ${ZK}`,'#ffc531',P+24);txt(x.club,`700 26px ${ZK}`,'#ffffff',P+110);txt(`${x.apps}試合${S.pos==='GK'?` 無失点${x.cs}`:` ${x.g}点`}`,`700 24px ${ZK}`,'#a9c4b3',W-P-24,'right');y+=36;
         if(x.notes.length){c.font=`700 22px ${ZK}`;for(const l of wrapLines(c,x.notes.join('・'),IN-140)){txt(l,`700 22px ${ZK}`,'#ffc531',P+110);y+=32}}y+=6}
-      txt(`引退後：${PR.after}`,`900 26px ${ZK}`,'#ffffff',P+24);y+=30}
+      txt(`引退後：${PR.after}`,`900 26px ${ZK}`,'#ffffff',P+24);y+=20}
+    head('大会の実績');
     for(const t of [...S.tours,...(S.ntours.length?[{hdr:'代表歴'}]:[]),...S.ntours]){if(!t)continue;if(t.hdr){head(t.hdr);continue}
-      txt(t.title,`700 30px ${ZK}`,'#a9c4b3',P+24);txt(t.res,`900 32px ${ZK}`,'#ffffff',W-P-24,'right');y+=42;
+      c.font=`700 30px ${ZK}`;const tw=c.measureText(t.title).width;c.font=`900 32px ${ZK}`;const rw2=c.measureText(t.res).width;
+      txt(t.title,`700 30px ${ZK}`,'#a9c4b3',P+24);if(tw+rw2+40>IN-48)y+=40;txt(t.res,`900 32px ${ZK}`,'#ffffff',W-P-24,'right');y+=42;
       txt(`${t.role}・${t.me.line}`,`700 26px ${ZK}`,'#a9c4b3',P+24);y+=38;
       if(t.me.aw.length){let x=P+24;c.font=`900 26px ${ZK}`;for(const a of t.me.aw){const w=c.measureText(a).width+36;if(x+w>W-P){x=P+24;y+=50}const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#b8860b');g.addColorStop(1,'#ffc531');c.fillStyle=g;c.beginPath();c.roundRect(x,y-32,w,46,23);c.fill();c.fillStyle='#241900';c.textAlign='left';c.fillText(a,x+18,y);x+=w+10}y+=56}
       y+=26}
