@@ -409,6 +409,7 @@ body.shake main{animation:shake .5s}
     <li>素質（設定1〜6）と成長タイプ（早熟・普通・晩成）は最後に判明します。</li>
     <li>成長期：誰にでも一度やってくる年。フィジカルが大きく伸びます。早熟なら小学生のうちに、晩成なら中3〜高1ごろに来ます。</li>
     <li>覚醒：まれに起きる大当たり。パネルが紫に光ったら、どれかの能力が虹確定になり、その後もずっと伸びやすくなります（最大2回）。</li>
+    <li>BGM：画面をタップすると流れ始めます。右上の「音ON／音OFF」で効果音と一緒に切り替えられます。</li>
     <li>各年代の最後の大会では、チームの勝ち上がりに加えて個人成績（得点・アシスト・無失点）と個人タイトルが記録されます。</li>
     <li>天才児：約1.5%の確率で、全能力が大きく高い天才が生まれます（素質は設定6で確定）。</li>
     <li>途中リタイア：大ケガで引退することがあります。ベンチ外が続くと心が折れかけ、続けるかやめるかを選ぶことに。強豪で力の差が大きすぎると、ついていけず退部になることもあります。</li>
@@ -509,6 +510,51 @@ const JG={
   pro:()=>{sroll(0,.5);brass(C,.52,.25);brass(F,.8,.25);brass(G,1.08,.25);brass(CH,1.36,1.2,.055);crash(1.36);boom(1.36,.6);crowd(1.4,2,.12);sparkle(1.5,10,2093)},
   normal:()=>{pad([262,330,392],0,1.6,.03);[523,659,784,1047].forEach((f,i)=>bell(f,i*.18,.8,.06))}
 };
+/* BGM */
+const BGM_SRC={title:'bgm/bgm_title_1.mp3',play:'bgm/bgm_play_1.mp3',tour:'bgm/bgm_tour_1.mp3',result:'bgm/bgm_result_1.mp3'};
+const SCENE={start:'title',pref:'title',play:'play',choice:'play',tour:'tour',result:'result'};
+const SIL='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+const bgm={els:{},gains:{},urls:{},cur:null,want:'title',duck:1,vol:.42,unlocked:false};
+function bctx(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();return ac}catch(e){return null}}
+function bgmUnlock(){
+  if(bgm.unlocked)return;bgm.unlocked=true;
+  const a=bctx();if(a&&a.state==='suspended')a.resume();
+  for(const k of Object.keys(BGM_SRC)){
+    const el=new Audio();el.loop=true;el.preload='none';el.src=SIL;
+    const p=el.play();if(p)p.then(()=>el.pause()).catch(()=>{});
+    if(a){try{const s=a.createMediaElementSource(el),g=a.createGain();g.gain.value=0;s.connect(g);g.connect(a.destination);bgm.gains[k]=g}catch(e){}}
+    bgm.els[k]=el;
+  }
+  bgmScene(bgm.want,true);
+}
+async function bgmLoad(k){
+  if(bgm.urls[k])return bgm.urls[k];
+  try{const r=await fetch(BGM_SRC[k]);if(!r.ok)return null;const b=await r.blob();bgm.urls[k]=URL.createObjectURL(b);return bgm.urls[k]}catch(e){return null}
+}
+function bgmVol(k,v,dur=.6){
+  const g=bgm.gains[k],el=bgm.els[k];if(!el)return;
+  if(g){const a=bctx(),t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+dur)}
+  else el.volume=clamp(v,0,1);
+}
+async function bgmScene(k,force){
+  if(!k)return;bgm.want=k;
+  if(!bgm.unlocked||!snd)return;
+  if(bgm.cur===k&&!force){const el=bgm.els[k];if(el&&el.paused)el.play().catch(()=>{});return}
+  const old=bgm.cur;bgm.cur=k;
+  if(old&&old!==k){bgmVol(old,0,.6);const oe=bgm.els[old];setTimeout(()=>{if(bgm.cur!==old&&oe)oe.pause()},650)}
+  const url=await bgmLoad(k);if(!url||bgm.cur!==k||!snd)return;
+  const el=bgm.els[k];if(!el)return;
+  if(el.dataset.ok!=='1'){el.src=url;el.dataset.ok='1'}
+  if(k==='result'||k==='tour')try{el.currentTime=0}catch(e){}
+  const a=bctx();if(a&&a.state==='suspended')a.resume();
+  el.play().catch(()=>{});bgmVol(k,bgm.vol*bgm.duck,.8);
+}
+function bgmDuck(x){bgm.duck=x;if(bgm.cur&&snd)bgmVol(bgm.cur,bgm.vol*x,.25)}
+function bgmStop(){for(const el of Object.values(bgm.els))el.pause()}
+document.addEventListener('pointerdown',bgmUnlock,{once:false,capture:true});
+document.addEventListener('keydown',bgmUnlock,{capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bgmStop();if(ac&&ac.state==='running')ac.suspend()}else if(snd&&bgm.unlocked){const a=bctx();if(a)a.resume();const el=bgm.els[bgm.cur];if(el&&el.dataset.ok==='1')el.play().catch(()=>{})}});
+window.addEventListener('pagehide',bgmStop);
 const tcls=t=>t.c==='rb'?'rb':'';
 const tsty=t=>t.c==='rb'?'':`background:${t.c}`;
 const tileHTML=i=>`<div class="tile ${tcls(T[i])}" style="${tsty(T[i])}">${T[i].n}<small>+${T[i].v}</small></div>`;
@@ -553,8 +599,8 @@ function showRoots(){const t=$('rootsTag');const on=nameRoots&&$('name').value.t
 lifeLine();
 $('name').addEventListener('input',showRoots);
 $('reroll').addEventListener('click',()=>{randName();tone(700,0,.06)});
-$('snd').addEventListener('click',()=>{snd=!snd;$('snd').textContent=snd?'音ON':'音OFF';tone(880)});
-function show(id){for(const s of ['start','pref','play','choice','tour','result'])$(s).hidden=s!==id}
+$('snd').addEventListener('click',()=>{snd=!snd;$('snd').textContent=snd?'音ON':'音OFF';tone(880);if(snd)bgmScene(bgm.want,true);else{bgmStop();bgm.cur=null}});
+function show(id){for(const s of ['start','pref','play','choice','tour','result'])$(s).hidden=s!==id;bgmScene(SCENE[id])}
 
 $('go').addEventListener('click',()=>{
   tone(523);tone(784,.08);
@@ -675,9 +721,9 @@ function cutin(kind,big,sub,ms=1700){
     const red=RED(),el=$('cut');
     el.className='cut '+kind;
     el.innerHTML=`<div class="bg"></div><div class="flash"></div><div class="band"><div class="big">${big}</div><div class="sub">${sub}</div></div>${red?'':Array.from({length:28},()=>{const a=rnd()*6.283,d=180+rnd()*320;return `<i style="--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--s:${.6+rnd()*1.2};animation-delay:${rnd()*.25}s"></i>`}).join('')}`;
-    el.hidden=false;CUT[kind].snd();
+    el.hidden=false;CUT[kind].snd();bgmDuck(.2);
     if(!red){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
-    let done=false;const close=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.hidden=true;el.innerHTML='';res()},red?0:260)};
+    let done=false;const close=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>{el.hidden=true;el.innerHTML='';bgmDuck(1);res()},red?0:260)};
     el.onclick=close;setTimeout(close,red?Math.min(ms,1100):ms*SPD());
   }));
   return cutQ;
