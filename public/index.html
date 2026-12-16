@@ -468,6 +468,47 @@ function tone(f,t=0,d=.12,type='square',vol=.06){
     o.start(s);o.stop(s+d+.02);
   }catch(e){}
 }
+/* synthesized jingles */
+function AC(){if(!snd)return null;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(!ac.mst){const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.connect(ac.destination);const g=ac.createGain();g.gain.value=.9;g.connect(c);ac.mst=g}return ac}catch(e){return null}}
+function nbuf(a){if(!a.nb){const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;a.nb=b}return a.nb}
+function brass(fs,t0,dur,vol=.05){const a=AC();if(!a)return;const t=a.currentTime+t0;
+  fs.forEach(f=>[-7,7].forEach(dt=>{const o=a.createOscillator(),fl=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;
+    fl.type='lowpass';fl.Q.value=1.5;fl.frequency.setValueAtTime(500,t);fl.frequency.exponentialRampToValueAtTime(3200,t+.05);fl.frequency.exponentialRampToValueAtTime(1400,t+Math.max(dur,.1));
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.025);g.gain.setValueAtTime(vol,t+dur*.75);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(fl);fl.connect(g);g.connect(a.mst);o.start(t);o.stop(t+dur+.05)}))}
+function nz(t0,{dur=.12,vol=.25,hp=200,lp=9000,swell=false}={}){const a=AC();if(!a)return;const t=a.currentTime+t0;const s=a.createBufferSource();s.buffer=nbuf(a);
+  const h=a.createBiquadFilter();h.type='highpass';h.frequency.value=hp;const l=a.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;const g=a.createGain();
+  if(swell){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.4);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}else{g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+  s.connect(h);h.connect(l);l.connect(g);g.connect(a.mst);s.start(t,Math.random());s.stop(t+dur+.05)}
+const sroll=(t0,len,vol=.18)=>{for(let t=0;t<len;t+=.04)nz(t0+t,{dur:.05,vol:vol*(.3+.7*t/len),hp:1800})};
+const crash=(t0,vol=.22)=>nz(t0,{dur:1.4,vol,hp:4500});
+const crowd=(t0,len=1.8,vol=.12)=>nz(t0,{dur:len,vol,hp:600,lp:2600,swell:true});
+function boom(t0,vol=.7,from=120,to=38,dur=.9){const a=AC();if(!a)return;const t=a.currentTime+t0;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.mst);o.start(t);o.stop(t+dur+.05)}
+function bell(f,t0,dur=.5,vol=.07,type='sine'){const a=AC();if(!a)return;const t=a.currentTime+t0;[1,2.01].forEach((m,k)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f*m;
+  g.gain.setValueAtTime(vol/(k+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.mst);o.start(t);o.stop(t+dur+.05)})}
+const sparkle=(t0,n=8,base=1568)=>{for(let i=0;i<n;i++)bell(base*Math.pow(2,i/7),t0+i*.04,.35,.035,'triangle')};
+function pad(fs,t0,dur,vol=.04,vib=false){const a=AC();if(!a)return;const t=a.currentTime+t0;fs.forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;
+  if(vib){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=5;lg.gain.value=f*.012;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+dur)}
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.45);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.mst);o.start(t);o.stop(t+dur+.05)})}
+function sweep(t0,dur,from=200,to=2400,vol=.04){const a=AC();if(!a)return;const t=a.currentTime+t0;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.8);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.05);o.connect(g);g.connect(a.mst);o.start(t);o.stop(t+dur+.1)}
+const C=[523,659,784],F=[698,880,1047],G=[784,988,1175],CH=[1047,1319,1568];
+const JG={
+  pref:()=>{sroll(0,.7);brass(C,.72,.55,.05);crash(.72,.16);boom(.72,.4,90,40,.5)},
+  kick:()=>{brass([392,494,587],0,.12,.04);brass(C,.14,.35,.05)},
+  genius:()=>{crash(0);boom(0,.6);brass(C,0,.22);brass(F,.26,.22);brass(G,.52,.22);brass(CH,.8,1,.055);crash(.8,.2);sparkle(.9,10,2093);crowd(.8,1.6,.08)},
+  awk:()=>{boom(0,.8,90,30,1.2);pad([220,262,330],0,1.3,.05,true);sweep(.1,1.15,150,2600,.035);sroll(.6,.65,.14);boom(1.3,.9);crash(1.3,.25);brass([392,494,587,784],1.3,.9,.055);sparkle(1.4,10,1760)},
+  grow:()=>{[523,587,659,698,784,880,988,1047].forEach((f,i)=>bell(f,i*.065,.3,.07));sparkle(.55,8,1568);brass(CH,.6,.45,.035)},
+  rush:()=>{for(let i=0;i<6;i++){bell(880,i*.11,.09,.06,'square');bell(660,i*.11+.055,.09,.06,'square')}sroll(0,.65,.15);brass([587,740,880],.7,.5,.055);crash(.7,.2);boom(.7,.5)},
+  japan:()=>{sroll(0,.55);[392,523,659].forEach((f,i)=>brass([f],.58+i*.13,.12,.06));brass([784,988,1175,1568],.98,1.1,.055);boom(.98,.7);crash(.98,.25);crowd(1,1.8,.13)},
+  abroad:()=>{pad([587,740,880],0,1.2,.035);[587,740,880,1175].forEach((f,i)=>brass([f],.15+i*.12,.15,.05));brass([1175,1480,1760],.65,.8,.045);crash(.65,.18);sparkle(.7,8,1760)},
+  retire:()=>{pad([220,262,330],0,2.2,.035);[659,587,523,440].forEach((f,i)=>bell(f,.1+i*.38,1.1,.08));bell(220,1.6,1.4,.07)},
+  champ:()=>{brass([523],0,.1);brass([523],.12,.1);brass([523],.24,.1);brass(G,.38,.25);brass(CH,.66,.8,.055);crash(.66);boom(.66,.5);crowd(.7,1.5,.1)},
+  award:()=>{sparkle(0,8,1568);brass(C,.3,.4,.04)},
+  pro:()=>{sroll(0,.5);brass(C,.52,.25);brass(F,.8,.25);brass(G,1.08,.25);brass(CH,1.36,1.2,.055);crash(1.36);boom(1.36,.6);crowd(1.4,2,.12);sparkle(1.5,10,2093)},
+  normal:()=>{pad([262,330,392],0,1.6,.03);[523,659,784,1047].forEach((f,i)=>bell(f,i*.18,.8,.06))}
+};
 const tcls=t=>t.c==='rb'?'rb':'';
 const tsty=t=>t.c==='rb'?'':`background:${t.c}`;
 const tileHTML=i=>`<div class="tile ${tcls(T[i])}" style="${tsty(T[i])}">${T[i].n}<small>+${T[i].v}</small></div>`;
@@ -537,7 +578,7 @@ $('go').addEventListener('click',()=>{
 });
 function showPref(){
   const P=S.P;
-  [523,659,784].forEach((f,i)=>tone(f,i*.08,.15,'triangle',.07));
+  JG.pref();
   $('pinfo').innerHTML=`<h3>${P.name}のサッカー事情</h3>
    <div class="label">${S.pmode==='eq'?'全県平等モード（どの県も1/47）':`リアルモード（この県が出る確率 ${(P.total/836297*100).toFixed(1)}%）`}</div>
    <div class="label">登録選手 ${fmt(P.total)}人（JFA登録数）</div>
@@ -548,7 +589,7 @@ function showPref(){
    <div class="label pn2">小学は低学年ほど登録が少ないため、1学年平均では中学より少なく出ます</div>`;
   $('pinfo').hidden=false;$('kick').hidden=false;
 }
-$('kick').addEventListener('click',()=>{tone(523);tone(784,.08);startPlay()});
+$('kick').addEventListener('click',()=>{JG.kick();startPlay()});
 
 /* play */
 const GRADE=y=>y<6?`小学${y+1}年`:y<9?`中学${y-5}年`:y<12?`高校${y-8}年`:`大学${y-11}年`;
@@ -621,13 +662,13 @@ function phHTML(){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let cutQ=Promise.resolve();
 const CUT={
-  awk:{snd:()=>{tone(80,0,.9,'sawtooth',.07);[392,523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.35+i*.07,.25,'square',.05))}},
-  grow:{snd:()=>{[262,330,392,523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.2,'triangle',.08))}},
-  genius:{snd:()=>{[523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,i*.09,.3,'triangle',.08))}},
-  retire:{snd:()=>{[392,330,262,196].forEach((f,i)=>tone(f,i*.22,.4,'sawtooth',.05))}},
-  abroad:{snd:()=>{[392,494,587,784,988,1175].forEach((f,i)=>tone(f,i*.1,.25,'triangle',.08))}},
-  japan:{snd:()=>{[523,523,784,784,880,880,784].forEach((f,i)=>tone(f,i*.13,.18,'square',.06));tone(1047,1,.5,'triangle',.08)}},
-  rush:{snd:()=>{for(let i=0;i<6;i++){tone(880,i*.12,.06,'square',.05);tone(660,i*.12+.06,.06,'square',.05)}}}
+  awk:{snd:()=>JG.awk()},
+  grow:{snd:()=>JG.grow()},
+  genius:{snd:()=>JG.genius()},
+  retire:{snd:()=>JG.retire()},
+  abroad:{snd:()=>JG.abroad()},
+  japan:{snd:()=>JG.japan()},
+  rush:{snd:()=>JG.rush()}
 };
 function cutin(kind,big,sub,ms=1700){
   cutQ=cutQ.then(()=>new Promise(res=>{
@@ -1068,7 +1109,7 @@ function tour(st,done){
     const res=tourResult(t,lost),me=personal(t,lost);
     $('tRes').textContent=res;
     $('tStat').innerHTML=`<div>個人成績：${me.line}</div>${me.aw.length?`<div class="aws">${me.aw.map(x=>`<span>${x}</span>`).join('')}</div>`:''}`;
-    if(lost==null||me.aw.length)[523,659,784,1047,1319].forEach((f,k)=>tone(f,k*.1,.2,'triangle',.08));
+    if(lost==null)JG.champ();else if(me.aw.length)JG.award();
     const qualIdx=t.rounds.findIndex(r=>NATS.includes(r.stage));
     const qual=qualIdx>=0&&(lost==null||lost>=qualIdx);
     const natWins=qual?((lost==null?t.rounds.length:lost)-qualIdx):0;
@@ -1190,8 +1231,7 @@ function finish(univDone,end,tier){
   $('best').textContent=`${lives}回目の人生が終了 ／ 自己ベスト：総合${b2.F}（${b2.end}）`;
   zkRecord(end,title,tier);
   S.share=`⚽サッカー人生スロット\n${title} ${S.name}（${P.name}・${POSS[S.pos]}）\n${end}${S.pro?`\nプロ${S.pro.years}年・通算${S.pro.tot.apps}試合${S.pos==='GK'?'':S.pro.tot.g+'得点'}${S.pro.caps?`・代表${S.pro.caps}試合`:''}・${S.pro.retireAge}歳で引退`:''}\n総合${Math.round(F)}・${rlab} 県内${fmt(S.hsRank.r)}位\n${[...S.tours,...S.ntours].map(t=>t?`${t.title}：${t.res}${t.me.aw.length?`（${t.me.aw.join('・')}）`:''}`:'').filter(Boolean).join('\n')}\n${[S.mid,S.high,S.univ].filter(Boolean).join('→')}・素質 設定${S.set}・${S.type}`;
-  if(tier==='bk'||tier==='rbc')[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.12,.22,'triangle',.08));
-  else tone(440,0,.3,'triangle',.07);
+  if(pro)JG.pro();else JG.normal();
   document.body.classList.remove('playing');show('result');window.scrollTo({top:0,behavior:'smooth'});
   if(S.aCap)setTimeout(()=>cutin('japan','A代表','日本代表に初招集！<br>ついにフル代表へ',2600),600);
 }
