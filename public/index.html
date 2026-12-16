@@ -589,7 +589,7 @@ lifeLine();
 $('name').addEventListener('input',showRoots);
 $('reroll').addEventListener('click',()=>{randName();tone(700,0,.06)});
 $('snd').addEventListener('click',()=>{snd=!snd;$('snd').textContent=snd?'音ON':'音OFF';tone(880);if(snd)bgmScene(bgm.want,true);else{bgmStop();bgm.cur=null}});
-function show(id){for(const s of ['start','pref','play','choice','tour','result'])$(s).hidden=s!==id;bgmScene(SCENE[id])}
+function show(id){for(const s of ['start','pref','play','choice','tour','result'])$(s).hidden=s!==id;window.scrollTo({top:0});bgmScene(SCENE[id])}
 
 $('go').addEventListener('click',()=>{
   tone(523);tone(784,.08);
@@ -1277,16 +1277,20 @@ $('copy').addEventListener('click',async()=>{
   setTimeout(()=>$('copy').textContent='結果をコピー',1800);
 });
 /* auto mode */
-let auto=false;
-const SPD=()=>auto?.5:1;
-function drawAuto(){const b=$('autoBtn');b.textContent=auto?'オート：ON（早送り）':'オート：OFF';b.classList.toggle('on',auto)}
-$('autoBtn').addEventListener('click',()=>{auto=!auto;drawAuto();tone(auto?880:440,0,.06)});
+const AUTO=[{n:'OFF',spd:1,wait:0},{n:'ゆっくり',spd:1,wait:1800},{n:'ふつう',spd:.8,wait:1000},{n:'速い',spd:.55,wait:450}];
+let auto=clamp(+store.get('ss_auto',0)||0,0,3),autoAt=0;
+const SPD=()=>AUTO[auto].spd;
+function drawAuto(){const b=$('autoBtn');b.textContent=`オート：${AUTO[auto].n}`;b.classList.toggle('on',auto>0)}
+drawAuto();
+$('autoBtn').addEventListener('click',()=>{auto=(auto+1)%AUTO.length;store.set('ss_auto',auto);autoAt=0;drawAuto();tone(auto?660+auto*110:440,0,.06)});
 setInterval(()=>{
-  if(!auto||!S)return;
-  if(!$('cut').hidden)return;
-  if(!$('play').hidden&&!spinning&&!$('spin').disabled)$('spin').click();
-  else if(!$('tour').hidden&&!$('tNext').hidden)$('tNext').click();
-},450);
+  if(!auto||!S||!$('cut').hidden){autoAt=0;return}
+  const sp=!$('play').hidden&&!spinning&&!$('spin').disabled,tn=!$('tour').hidden&&!$('tNext').hidden;
+  if(!sp&&!tn){autoAt=0;return}
+  const now=Date.now();if(!autoAt){autoAt=now;return}
+  if(now-autoAt<AUTO[auto].wait*(tn?1.6:1))return;
+  autoAt=0;if(sp)$('spin').click();else $('tNext').click();
+},150);
 
 /* collection & history */
 const END_KEYS=['5大リーグの名門','5大リーグの中堅','中堅国リーグの名門','中堅国リーグの中堅','海外2部','トップ昇格','J1（高卒）','J1（大卒）','J2・J3（高卒）','J2・J3（大卒）','JFL・地域リーグ','社会人チーム','サッカーは高校まで','一生の趣味','引退（大ケガ）','引退（燃え尽き）','退部'];
