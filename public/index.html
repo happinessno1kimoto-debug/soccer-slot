@@ -689,7 +689,7 @@ function roll(i,awk){
 }
 function phHTML(){
   if(S.y===S.gy)return `<em>成長期</em>　全能力が伸びやすい年`;
-  if(S.rush)return `<em>成長期RUSH ${S.rush}年目</em>　継続率60%`;
+  if(S.rush)return `<em>絶好調ラッシュ ${S.rush}年目</em>　継続率60%`;
   return `${GRADE(S.y)}のスロット`;
 }
 
@@ -775,8 +775,8 @@ function land(res,wasRush,wasGrowth,awk){
   if(wasGrowth){const cm=S.cm;sps.push(`成長期！ 1年で身長が${cm}cm伸びた`);S.y++;logEv(`成長期（身長+${cm}cm）`);S.y--}
   const rare=res.filter(t=>t>=4).length;
   if(rare>=2&&awk<0)sps.push(`金以上が${rare}つ！ 飛躍の1年`);
-  if(wasRush){if(rnd()<.6&&S.y<S.maxY-1){S.rush++;sps.push(`RUSH継続！ 次で${S.rush}年目`)}else{S.rush=0;sps.push('成長期RUSH終了')}}
-  else if(S.y>=3&&S.y<S.maxY-1&&rnd()<.06){S.rush=1;sps.push('成長期RUSH突入！ 継続率60%');S.y++;logEv('成長期RUSH突入');S.y--;cutin('rush','RUSH','成長期RUSH突入！<br>継続率60%',1500)}
+  if(wasRush){if(rnd()<.6&&S.y<S.maxY-1){S.rush++;sps.push(`絶好調ラッシュ継続！ 次で${S.rush}年目`)}else{S.rush=0;sps.push('絶好調ラッシュ終了')}}
+  else if(S.y>=3&&S.y<S.maxY-1&&rnd()<.06){S.rush=1;sps.push('絶好調ラッシュ突入！ 継続率60%');S.y++;logEv('絶好調ラッシュ突入');S.y--;cutin('rush','絶好調','ラッシュ突入！<br>継続率60%',1500)}
   if(!S.rush&&gain<=6&&rnd()<.5)S.reb=1,sps.push('悔しさをバネに…次の1年は好調の予感');
   S.y++;
   let st='';
@@ -1307,19 +1307,19 @@ setInterval(()=>{
 /* collection & history */
 const END_KEYS=['5大リーグの名門','5大リーグの中堅','中堅国リーグの名門','中堅国リーグの中堅','海外2部','トップ昇格','J1（高卒）','J1（大卒）','J2・J3（高卒）','J2・J3（大卒）','JFL・地域リーグ','社会人チーム','サッカーは高校まで','一生の趣味','引退（大ケガ）','引退（燃え尽き）','退部'];
 const AW_KEYS=['最優秀選手','得点王','アシスト王','優秀選手','ベストDF','ベストGK'];
-const SP_KEYS=['天才児','覚醒','成長期RUSH','ポジション転向','ワールドカップ出場','プロ通算100得点','U-15代表','U-17代表','U-20代表','A代表','海外オファー','ハーフ','外国籍'];
+const SP_KEYS=['天才児','覚醒','絶好調ラッシュ','ポジション転向','ワールドカップ出場','プロ通算100得点','U-15代表','U-17代表','U-20代表','A代表','海外オファー','ハーフ','外国籍'];
 function endKey(end){
   if(S.abroad){const b=BIG5.includes(S.abroad.country);return S.abroad.div==='2部'?'海外2部':`${b?'5大リーグ':'中堅国リーグ'}の${S.abroad.tier}`}
   const m=[['トップチームに昇格','トップ昇格'],[/J1.*高卒/,'J1（高卒）'],[/J1.*大卒/,'J1（大卒）'],[/J[23].*高卒/,'J2・J3（高卒）'],[/J[23].*大卒/,'J2・J3（大卒）'],['JFL','JFL・地域リーグ'],['社会人','社会人チーム'],['サッカーは高校まで','サッカーは高校まで'],['一生の趣味','一生の趣味'],['大ケガ','引退（大ケガ）'],['燃え尽き','引退（燃え尽き）'],['退部','退部'],['サークル','退部']];
   for(const [k,v] of m)if(k instanceof RegExp?k.test(end):end.includes(k))return v;
   return '';
 }
-function zkGet(){const z=store.get('ss_zukan',null)||{};for(const k of ['prefs','ends','titles','aws','sps'])z[k]=z[k]||[];return z}
+function zkGet(){const z=store.get('ss_zukan',null)||{};for(const k of ['prefs','ends','titles','aws','sps'])z[k]=z[k]||[];z.sps=z.sps.map(x=>x==='成長期RUSH'?'絶好調ラッシュ':x);return z}
 function zkRecord(end,title,tier){
   const z=zkGet();const add=(k,v)=>{if(v&&!z[k].includes(v))z[k].push(v)};
   add('prefs',S.P.name);add('ends',endKey(end));add('titles',title);
   [...S.tours,...S.ntours].forEach(t=>t&&t.me.aw.forEach(a=>AW_KEYS.forEach(k=>a.includes(k)&&add('aws',k))));
-  if(S.genius)add('sps','天才児');if(S.conv)add('sps','ポジション転向');if(S.awake.length)add('sps','覚醒');if(S.log.some(l=>l.includes('RUSH')))add('sps','成長期RUSH');
+  if(S.genius)add('sps','天才児');if(S.conv)add('sps','ポジション転向');if(S.awake.length)add('sps','覚醒');if(S.log.some(l=>l.includes('絶好調ラッシュ')))add('sps','絶好調ラッシュ');
   S.natSel.forEach(c=>add('sps',NATN[c].replace('日本代表','代表')));if(S.aCap)add('sps','A代表');if(S.pro&&S.pro.titles.includes('ワールドカップ出場'))add('sps','ワールドカップ出場');if(S.pro&&S.pro.tot.g>=100)add('sps','プロ通算100得点');
   if(S.abroadOffer||S.log.some(l=>l.includes('海外')))add('sps','海外オファー');if(S.roots)add('sps',S.roots);
   store.set('ss_zukan',z);
