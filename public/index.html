@@ -596,10 +596,11 @@ $('go').addEventListener('click',()=>{
   const sw=[8,18,26,24,16,8];const genius=rnd()<.015;const set=genius?6:wpick(sw)+1;
   const ab=Array.from({length:8},()=>22+(set-3.5)*2+(genius?10:0)+(rnd()*6-3));
   if(!$('name').value.trim())randName();
-  S={name:$('name').value.trim(),pos,set,type:pick(['早熟','普通','普通','晩成']),y:0,ab,hist:[],mid:'少年団',high:'',youth:false,status:'',rush:0,reb:0,tours:[],fav:Math.floor(rnd()*8),conv:0,awake:[],log:[],univ:'',maxY:12,hsEnd:'',hsRank:null,pro:null,jStart:null,abroadOffer:'',abroad:null,ntours:[],natSel:[],aCap:false,genius,boStreak:0,retired:false};
+  S={name:$('name').value.trim(),pos,set,type:pick(['早熟','普通','普通','晩成']),y:0,ab,hist:[],mid:'少年団',high:'',youth:false,status:'',rush:0,reb:0,tours:[],fav:Math.floor(rnd()*8),conv:0,awake:[],log:[],univ:'',maxY:12,hsEnd:'',hsRank:null,cheat:null,pro:null,jStart:null,abroadOffer:'',abroad:null,ntours:[],natSel:[],aCap:false,genius,boStreak:0,retired:false};
   S.gy=pick({早熟:[4,5],普通:[6,7],晩成:[8,9]}[S.type]);
   S.abn=ABN[pos==='GK'?'G':'F'];
   S.roots=S.name===genName?nameRoots:'';
+  applyCheat();
   if(S.roots){const b=S.roots==='外国籍'?6:4;S.ab[0]+=b;S.ab[5]+=b}
   const pi=wpick(PREF.map(p=>pmode==='eq'?1:p[1]));S.pmode=pmode;S.P=prefInfo(...PREF[pi]);
   show('pref');$('pinfo').hidden=true;$('kick').hidden=true;
@@ -643,7 +644,8 @@ function startPlay(){
   $('school').textContent=`${S.P.name}・少年団`;$('grade').textContent=GRADE(0);
   drawReels();updOvr(false,null);$('chip').hidden=true;$('panel').className='panel';
   $('ph').innerHTML=phHTML();
-  if(S.genius){S.y=1;logEv('天才児として誕生');S.y=0;setTimeout(()=>cutin('genius','天才児','類まれな才能を持って生まれた！<br>全能力が大きく高い',2200),300)}
+  if(S.cheat){S.y=1;logEv(`裏技「${S.cheat.label}」発動`);S.y=0;setTimeout(()=>cutin('genius','裏技発動',`${S.cheat.label}<br>${S.cheat.sub}`,2600),300)}
+  else if(S.genius){S.y=1;logEv('天才児として誕生');S.y=0;setTimeout(()=>cutin('genius','天才児','類まれな才能を持って生まれた！<br>全能力が大きく高い',2200),300)}
   $('ev').textContent=`${S.P.name}で、${S.name}がボールを蹴りはじめる。得意は「${S.abn[S.fav]}」。`+(S.roots?`（${S.roots}：${S.abn[0]}とフィジカルが生まれつき高め）`:'');
   $('spin').textContent='回す';$('spin').classList.remove('end');$('spin').disabled=false;
   drawTL();show('play');
@@ -1011,6 +1013,23 @@ function proCareer(end){
   return {seasons,tot,caps,titles,retireAge,after,years:seasons.length,why:retireWhy};
 }
 
+/* secret codes */
+const CHEATS=[
+  {n:'大空翼',p:['OM'],genius:1,b:{1:15,2:18,6:15},label:'伝説の司令塔',sub:'ボールは友達！<br>パス・ドリブル・戦術眼が大幅アップ'},
+  {n:'鉄壁守',p:['GK'],genius:1,b:{0:15,1:18,3:12},label:'鉄壁の守護神',sub:'ゴールは割らせない！<br>反応・セービング・1対1が大幅アップ'},
+  {n:'韋駄天走',p:['WG','SB'],b:{0:28,5:6},label:'韋駄天',sub:'誰も追いつけない！<br>スピードが超アップ'},
+  {n:'点取得点',p:['CF'],b:{3:25,5:8},label:'生粋の点取り屋',sub:'ゴールの匂いを嗅ぎ分ける！<br>シュートが超アップ'},
+  {n:'神童誕生',p:['*'],genius:1,b:{},label:'神童',sub:'生まれながらの天才！<br>天才児確定'},
+];
+function applyCheat(){
+  const nm=S.name.replace(/[\s　・]/g,'');
+  const c=CHEATS.find(x=>x.n===nm&&(x.p.includes('*')||x.p.includes(S.pos)));
+  if(!c)return;
+  if(c.genius&&!S.genius){S.genius=true;S.set=6;S.ab=S.ab.map(v=>v+10)}
+  for(const [i,v] of Object.entries(c.b))S.ab[+i]+=v;
+  S.cheat=c;
+}
+
 /* national teams */
 const NATN={U15:'U-15日本代表',U17:'U-17日本代表',U20:'U-20日本代表'};
 function natSel(){
@@ -1263,7 +1282,7 @@ function finish(univDone,end,tier){
   $('rPos').textContent=`${P.name}出身・`+POSN[S.pos];
   $('rEnd').textContent=end;$('rOvr').textContent=Math.round(F);$('rOvrL').textContent=S.univ&&univDone?'大学4年 最終総合':'最終総合';$('radar').innerHTML=radar();
   const card=$('card');card.className='card'+(tier==='rbc'?' rbc':tier==='bk'?' bk':'');card.style.setProperty('--fr',tier.startsWith('#')?tier:'#888');
-  const bd=[];if(S.aCap)bd.push('A代表');S.natSel.forEach(c=>bd.push(NATN[c].replace('日本代表','代表')));if(S.genius)bd.push('天才児');if(S.retired)bd.push('途中リタイア');const rbw=S.hist.filter(x=>x===5).length;if(rbw)bd.push(`虹の年 ×${rbw}`);if(S.awake.length)bd.push(`覚醒 ×${S.awake.length}`);if(allAw.length)bd.push(`個人タイトル ×${allAw.length}`);
+  const bd=[];if(S.cheat)bd.push(`裏技：${S.cheat.label}`);if(S.aCap)bd.push('A代表');S.natSel.forEach(c=>bd.push(NATN[c].replace('日本代表','代表')));if(S.genius)bd.push('天才児');if(S.retired)bd.push('途中リタイア');const rbw=S.hist.filter(x=>x===5).length;if(rbw)bd.push(`虹の年 ×${rbw}`);if(S.awake.length)bd.push(`覚醒 ×${S.awake.length}`);if(allAw.length)bd.push(`個人タイトル ×${allAw.length}`);
   $('rBadges').innerHTML=bd.map(b=>`<span>${b}</span>`).join('');
   const tli=t=>t?`<li><div><span>${t.title}</span><b>${t.res}</b></div><small>${t.role}・${t.me.line}</small>${t.me.aw.length?`<div class="aws">${t.me.aw.map(a=>`<span>${a}</span>`).join('')}</div>`:''}</li>`:'';
   $('rTours').innerHTML=S.tours.map(tli).join('');
@@ -1324,7 +1343,7 @@ setInterval(()=>{
 /* collection & history */
 const END_KEYS=['5大リーグの名門','5大リーグの中堅','中堅国リーグの名門','中堅国リーグの中堅','海外2部','トップ昇格','J1（高卒）','J1（大卒）','J2・J3（高卒）','J2・J3（大卒）','JFL・地域リーグ','社会人チーム','サッカーは高校まで','一生の趣味','引退（大ケガ）','引退（燃え尽き）','退部'];
 const AW_KEYS=['最優秀選手','得点王','アシスト王','優秀選手','ベストDF','ベストGK'];
-const SP_KEYS=['天才児','覚醒','絶好調ラッシュ','ポジション転向','ワールドカップ出場','プロ通算100得点','U-15代表','U-17代表','U-20代表','A代表','海外オファー','ハーフ','外国籍'];
+const SP_KEYS=['裏技','天才児','覚醒','絶好調ラッシュ','ポジション転向','ワールドカップ出場','プロ通算100得点','U-15代表','U-17代表','U-20代表','A代表','海外オファー','ハーフ','外国籍'];
 function endKey(end){
   if(S.abroad){const b=BIG5.includes(S.abroad.country);return S.abroad.div==='2部'?'海外2部':`${b?'5大リーグ':'中堅国リーグ'}の${S.abroad.tier}`}
   const m=[['トップチームに昇格','トップ昇格'],[/J1.*高卒/,'J1（高卒）'],[/J1.*大卒/,'J1（大卒）'],[/J[23].*高卒/,'J2・J3（高卒）'],[/J[23].*大卒/,'J2・J3（大卒）'],['JFL','JFL・地域リーグ'],['社会人','社会人チーム'],['サッカーは高校まで','サッカーは高校まで'],['一生の趣味','一生の趣味'],['大ケガ','引退（大ケガ）'],['燃え尽き','引退（燃え尽き）'],['退部','退部'],['サークル','退部']];
@@ -1336,7 +1355,7 @@ function zkRecord(end,title,tier){
   const z=zkGet();const add=(k,v)=>{if(v&&!z[k].includes(v))z[k].push(v)};
   add('prefs',S.P.name);add('ends',endKey(end));add('titles',title);
   [...S.tours,...S.ntours].forEach(t=>t&&t.me.aw.forEach(a=>AW_KEYS.forEach(k=>a.includes(k)&&add('aws',k))));
-  if(S.genius)add('sps','天才児');if(S.conv)add('sps','ポジション転向');if(S.awake.length)add('sps','覚醒');if(S.log.some(l=>l.includes('絶好調ラッシュ')))add('sps','絶好調ラッシュ');
+  if(S.cheat)add('sps','裏技');if(S.genius)add('sps','天才児');if(S.conv)add('sps','ポジション転向');if(S.awake.length)add('sps','覚醒');if(S.log.some(l=>l.includes('絶好調ラッシュ')))add('sps','絶好調ラッシュ');
   S.natSel.forEach(c=>add('sps',NATN[c].replace('日本代表','代表')));if(S.aCap)add('sps','A代表');if(S.pro&&S.pro.titles.includes('ワールドカップ出場'))add('sps','ワールドカップ出場');if(S.pro&&S.pro.tot.g>=100)add('sps','プロ通算100得点');
   if(S.abroadOffer||S.log.some(l=>l.includes('海外')))add('sps','海外オファー');if(S.roots)add('sps',S.roots);
   store.set('ss_zukan',z);
