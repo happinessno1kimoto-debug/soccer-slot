@@ -964,17 +964,18 @@ function proCareer(end){
     let promoted=false;
     if(apps>=10&&rnd()<(L.ov?([6,8].includes(lv)?.3:.08):[.02,.08,lv===3?.22:.25][jt])){if(!L.ov&&lv>0&&lv<3){notes.push(`${lname}優勝（${LV[lv+1].n}昇格）`);promoted=true}else notes.push(`${lname}優勝`);titles.push(`${lname}優勝`)}
     if(lv>=3&&P>=90){
-      let c=Math.round(10*clamp((P-89)/12,0,1)*(.6+.4*rnd()));
-      let wc='';if(debut&&(n+wcOff)%4===0&&P>=92){const r=pick(['グループリーグ敗退','ベスト16','ベスト16','ベスト8']);wc=r;c+={グループリーグ敗退:3,ベスト16:4,ベスト8:5}[r]}
+      const base=Math.round(10*clamp((P-89)/12,0,1)*(.6+.4*rnd()));
+      let wc='',wcG=0;if(debut&&(n+wcOff)%4===0&&P>=92){wc=pick(['グループリーグ敗退','ベスト16','ベスト16','ベスト8']);wcG={グループリーグ敗退:3,ベスト16:4,ベスト8:5}[wc]}
+      const c=base+wcG;
       if(c){
-        const fk=clamp(1+(P-95)/25,.5,1.6),gk=S.pos==='GK';
-        const ng=gk?0:pois(c*GPA[S.pos]*.7*fk),na=gk?0:pois(c*APA[S.pos]*.7*fk),nc=(gk||S.pos==='CB')?pois(c*.35):0;
+        const fk=clamp(1+(P-95)/25,.5,1.6),gk=S.pos==='GK',r=gk?0:GPA[S.pos]*.7*fk,ra=gk?0:APA[S.pos]*.7*fk;
+        const wg=pois(wcG*r),ng=pois(base*r)+wg,na=pois(c*ra),nc=(gk||S.pos==='CB')?pois(c*.35):0;
         const before=caps;caps+=c;natG+=ng;natA+=na;natC+=nc;
         const st=gk?`無失点${nc}`:`${ng}得点${na}アシスト`;
-        notes.push(`${debut?'日本代表':'日本代表デビュー・'} ${c}試合${st}`.replace('・ ','・'));debut=true;
+        notes.push(`${debut?'日本代表 ':'日本代表デビュー・'}${c}試合${st}`);debut=true;
+        if(wc){notes.push(`うちワールドカップ ${wcG}試合${gk?'':`${wg}得点`}（${wc}）`);titles.push('ワールドカップ出場')}
         for(const m of [50,100,150])if(before<m&&caps>=m)notes.push(`代表通算${m}試合達成`);
       }
-      if(wc){const wg=S.pos==='GK'?0:Math.min(natG,pois({グループリーグ敗退:3,ベスト16:4,ベスト8:5}[wc]*GPA[S.pos]*.7));notes.push(`ワールドカップ出場（${wc}${wg?`・${wg}得点`:''}）`);titles.push('ワールドカップ出場')}
     }
     seasons.push({age,club:clubName(),role,apps,g,a,cs,notes});
     tot.apps+=apps;tot.g+=g;tot.a+=a;tot.cs+=cs;
