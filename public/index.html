@@ -102,13 +102,22 @@ main{max-width:540px;margin:0 auto;padding:12px 10px 36px}
     <div class="label">あなたが生まれたのは…</div>
     <div class="preel"><div class="strip" id="pstrip"></div></div>
     <div class="pcard" id="pinfo" hidden></div>
+    <div class="pcard prof" id="pprof" hidden></div>
     <button class="big" id="kick" hidden>キックオフ</button>
   </section>
 
   <!-- play -->
   <style>
   body.playing header{display:none}
-  body.playing main{padding-top:8px}
+  body.playing main{padding-top:8px;padding-bottom:10px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  body.playing .housing{flex:1;display:flex;flex-direction:column}
+  body.playing .housing>section:not([hidden]){flex:1;display:flex;flex-direction:column}
+  body.playing #kick,body.playing #play .dock,body.playing #tNext{margin-top:auto}
+  .prof{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
+  .prof .pic{grid-row:span 3;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2f8a5a,#0a3a22);display:grid;place-items:center;font-family:"Dela Gothic One",sans-serif;font-size:20px;border:2px solid #fff}
+  .prof b{font-size:20px}
+  .prof span{color:var(--mute);font-weight:700;font-size:14px}
+  .prof em{font-style:normal;color:var(--gold);font-weight:900}
   .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   #grade{font-size:clamp(26px,7.5vw,36px)}
   #school{font-size:14px;color:var(--mute);font-weight:900;margin-top:4px}
@@ -135,7 +144,7 @@ main{max-width:540px;margin:0 auto;padding:12px 10px 36px}
   .nm em,.rv em{font-style:normal;font-size:10px;border:1px solid var(--gold);color:var(--gold);border-radius:4px;padding:0 2px;margin-right:3px;vertical-align:2px}
   .rv{font-weight:900;font-size:14px;white-space:nowrap;text-align:right}
   .rl{font-family:"Dela Gothic One",sans-serif;font-size:17px;margin-right:2px}
-  .card2{--fc:rgba(255,255,255,.35);--ch:clamp(62px,16.5vw,110px);height:var(--ch);overflow:hidden;border-radius:10px;border:2px solid var(--fc);box-shadow:0 0 12px var(--fc);background:#050a07}
+  .card2{--fc:rgba(255,255,255,.35);--ch:clamp(62px,calc((100vh - 540px)/2),120px);--ch:clamp(62px,calc((100dvh - 540px)/2),120px);height:var(--ch);overflow:hidden;border-radius:10px;border:2px solid var(--fc);box-shadow:0 0 12px var(--fc);background:#050a07}
   .card2.r5{border-color:#b06bff;box-shadow:0 0 6px #ff4d4d,0 0 12px #ffc531,0 0 18px #3b8bff}
   .bt{height:var(--ch);display:flex;align-items:center;justify-content:center;font-family:"Dela Gothic One",sans-serif;font-size:clamp(22px,7vw,40px)}
   .bt.t0{color:#9aa39e;background:radial-gradient(circle,#28302c,#0d110f)}
@@ -207,7 +216,7 @@ main{max-width:540px;margin:0 auto;padding:12px 10px 36px}
   #tTitle{font-size:clamp(24px,7vw,34px);margin:2px 0 4px}
   #tSub{color:var(--mute);font-weight:900;font-size:13px;margin-bottom:10px}
   #tList{list-style:none;margin:0;padding:0;text-align:left}
-  .trow{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .trow{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:6px;align-items:center;padding:clamp(7px,1.6vh,14px) 0;border-bottom:1px solid rgba(255,255,255,.1)}
   .tst{font-size:12px;font-weight:900;color:var(--mute);line-height:1.2}
   .tch{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:3px}
   .tch span{padding:5px 1px;letter-spacing:-.02em;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(4,14,9,.6);font-size:11px;font-weight:900;text-align:center;color:rgba(255,255,255,.4);transition:all .2s;line-height:1.2;white-space:nowrap;overflow:hidden}
@@ -608,7 +617,7 @@ $('go').addEventListener('click',()=>{
   applyCheat();
   if(S.roots){const b=S.roots==='外国籍'?6:4;S.ab[0]+=b;S.ab[5]+=b}
   const pi=wpick(PREF.map(p=>pmode==='eq'?1:p[1]));S.pmode=pmode;S.P=prefInfo(...PREF[pi]);
-  show('pref');$('pinfo').hidden=true;$('kick').hidden=true;
+  show('pref');$('pinfo').hidden=true;$('pprof').hidden=true;$('kick').hidden=true;
   const st=$('pstrip');const items=[];for(let i=0;i<26;i++)items.push(pick(PREF)[0]);items.push(S.P.name);items.push(pick(PREF)[0]);
   st.style.transition='none';st.style.transform='translateY(0)';
   st.innerHTML=items.map(n=>`<div class="ptile">${n}</div>`).join('');void st.offsetHeight;
@@ -628,7 +637,9 @@ function showPref(){
    <div class="label">代表枠 ${P.slots}／${P.king?'絶対王者が君臨':`代表を争う有力校 約${Math.round(P.c)}校`}</div>
    ${P.king?`<div class="king">${P.king}</div>`:''}
    <div class="label pn2">小学は低学年ほど登録が少ないため、1学年平均では中学より少なく出ます</div>`;
-  $('pinfo').hidden=false;$('kick').hidden=false;
+  const tagx=S.cheat?`裏技「${S.cheat.label}」`:S.genius?'天才児の予感…':S.roots?`${S.roots}の選手`:'';
+  $('pprof').innerHTML=`<div class="pic">${esc(POSS[S.pos]).slice(0,4)}</div><b>${esc(S.name)}</b><span>${POSN[S.pos]}・得意は<em>${S.abn[S.fav]}</em></span><span>${store.get('ss_lives',0)+1}回目の人生${tagx?`・<em>${tagx}</em>`:''}</span>`;
+  $('pinfo').hidden=false;$('pprof').hidden=false;$('kick').hidden=false;
 }
 $('kick').addEventListener('click',()=>{JG.kick();startPlay()});
 
