@@ -404,7 +404,7 @@ body.shake main{animation:shake .5s}
 .tiers{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .tiers span{border-radius:8px;padding:2px 8px;color:#fff;font-weight:900;font-size:13px}
 </style>
-<section class="how">
+<section class="how" id="how">
   <h2>遊び方</h2>
   <ul>
     <li>名前とポジションを決めて、まず都道府県ガチャ。生まれる県で、ライバルの数と県予選の難しさが変わります。</li>
@@ -594,7 +594,7 @@ lifeLine();
 $('name').addEventListener('input',showRoots);
 $('reroll').addEventListener('click',()=>{randName();tone(700,0,.06)});
 $('snd').addEventListener('click',()=>{snd=!snd;$('snd').textContent=snd?'音ON':'音OFF';tone(880);if(snd)bgmScene(bgm.want,true);else{bgmStop();bgm.cur=null}});
-function show(id){for(const s of ['start','pref','play','choice','tour','result'])$(s).hidden=s!==id;if(id==='pref')document.body.classList.add('playing');window.scrollTo({top:0});bgmScene(SCENE[id])}
+function show(id){for(const s of ['start','pref','play','choice','tour','result'])$(s).hidden=s!==id;$('how').hidden=id!=='start';if(id==='pref')document.body.classList.add('playing');window.scrollTo({top:0});bgmScene(SCENE[id])}
 
 $('go').addEventListener('click',()=>{
   tone(523);tone(784,.08);
